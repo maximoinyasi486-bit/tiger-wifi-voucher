@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: tiger-wifi-voucher
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm run seed && npm start
+    healthCheckPath: /api/health
+    disk:
+      name: tiger-wifi-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: DATABASE_FILE
+        value: /var/data/tiger-wifi.sqlite
+      - key: MIKROTIK_MODE
+        value: mock
+      - key: PAYMENT_MODE
+        value: mock
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
