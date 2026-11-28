@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiger WiFi Voucher</title>
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}.top{background:#101b35;color:white;padding:22px max(5vw,20px)}.top strong{font-size:22px;color:#ffbd35}.wrap{max-width:1050px;margin:28px auto;padding:0 18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:white;border:1px solid #e3e9f2;border-radius:15px;padding:20px;box-shadow:0 5px 20px #1720330a}.muted{color:#65728a}.price{font-size:26px;font-weight:800;margin:10px 0}.btn{background:#f2a900;border:0;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer}input,select{width:100%;padding:11px;border:1px solid #ccd5e2;border-radius:8px;margin:7px 0 14px}h1{margin:0 0 8px}h2{font-size:18px}.hidden{display:none}.notice{padding:12px;border-radius:8px;background:#eef5ff;margin-top:12px;white-space:pre-wrap}
+</style></head>
+<body><header class="top"><strong>TIGER WIFI</strong><span> · Voucher & Hotspot</span></header>
+<main class="wrap"><h1>Nunua WiFi Voucher</h1><p class="muted">Chagua kifurushi, kisha fuata maelekezo ya malipo.</p>
+<section id="plans" class="grid"><div class="card">Inapakia vifurushi...</div></section>
+<section class="card" style="margin-top:24px"><h2>Admin Dashboard</h2><p class="muted">Ingia kuona mauzo na kutengeneza voucher.</p>
+<div class="grid"><div><label>Email ya admin</label><input id="email" type="email" placeholder="admin@example.com"></div><div><label>Password</label><input id="password" type="password" placeholder="Password"></div></div>
+<button class="btn" onclick="login()">Ingia</button><div id="admin" class="hidden"><h2>Muhtasari</h2><pre id="summary" class="notice"></pre><h2>Tengeneza voucher</h2><select id="planSelect"></select><input id="quantity" type="number" min="1" max="100" value="5"><button class="btn" onclick="generate()">Tengeneza</button><pre id="result" class="notice"></pre></div><div id="message" class="notice hidden"></div>
+</section></main>
+<script>
+let token='';
+const money=n=>'TZS '+Number(n).toLocaleString('en-US');
+async function loadPlans(){try{const r=await fetch('/api/plans');const plans=await r.json();document.querySelector('#plans').innerHTML=plans.map(p=>'<article class="card"><h2>'+esc(p.name)+'</h2><div class="price">'+money(p.price_tzs)+'</div><p class="muted">'+p.duration_minutes+' dakika · Vifaa '+p.device_limit+'</p><button class="btn" onclick="buy('+p.id+')">Chagua kifurushi</button></article>').join('')||'<div class="card">Hakuna vifurushi kwa sasa.</div>';document.querySelector('#planSelect').innerHTML=plans.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')}catch{document.querySelector('#plans').textContent='Imeshindikana kupakia vifurushi.'}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function buy(id){const phone=prompt('Weka namba ya simu (mfano 2557XXXXXXXX)');if(!phone)return;const provider=prompt('Chagua mtoa huduma: mpesa, tigopesa, airtelmoney','mpesa');if(!provider)return;const r=await fetch('/api/payments/initiate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_id:id,phone,provider:provider.toLowerCase()})});const d=await r.json();alert(d.message||d.error||'Ombi limepokelewa');}
+async function login(){const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.querySelector('#email').value,password:document.querySelector('#password').value})});const d=await r.json();if(!r.ok){show(d.error);return}token=d.token;document.querySelector('#admin').classList.remove('hidden');const s=await fetch('/api/admin/summary',{headers:{Authorization:'Bearer '+token}});document.querySelector('#summary').textContent=JSON.stringify(await s.json(),null,2);show('Umeingia kikamilifu.')}
+async function generate(){const r=await fetch('/api/admin/vouchers',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({plan_id:Number(document.querySelector('#planSelect').value),quantity:Number(document.querySelector('#quantity').value)})});const d=await r.json();document.querySelector('#result').textContent=JSON.stringify(d,null,2)}
+function show(s){const e=document.querySelector('#message');e.textContent=s;e.classList.remove('hidden')}
+loadPlans();
+</script></body></html>
